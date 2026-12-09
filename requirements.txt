@@ -13,4 +13,5 @@ scikit-learn>=1.4
 xgboost>=2.0
 lightgbm>=4.3
 plotly>=5.20
+matplotlib>=3.8   # needed by pandas Styler.background_gradient in the dashboard tables
 streamlit>=1.50

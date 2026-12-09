@@ -48,4 +48,5 @@ def upsert_match(odds: pd.DataFrame, match_id: str, grid: pd.DataFrame, bookmake
     new = grid.dropna(subset=["over_odds", "under_odds"], how="all")[["market", "line", "over_odds", "under_odds"]].copy()
     new["match_id"], new["bookmaker"] = match_id, bookmaker
     new["entered_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return normalise(pd.concat([keep, new], ignore_index=True)) if len(new) or len(keep) else empty()
+    parts = [d for d in (keep, new) if len(d)]            # never concat empty frames (pandas FutureWarning)
+    return normalise(pd.concat(parts, ignore_index=True)) if parts else empty()
