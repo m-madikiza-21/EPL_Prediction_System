@@ -1,0 +1,16 @@
+# Core (Phases 1-2)
+pandas>=2.1
+numpy>=1.26
+duckdb>=1.0
+requests>=2.31
+tzdata            # timezone data (needed on Windows)
+pytest>=8.0
+
+# Later phases (install now so you only set up once)
+scipy>=1.11
+statsmodels>=0.14
+scikit-learn>=1.4
+xgboost>=2.0
+lightgbm>=4.3
+plotly>=5.20
+streamlit>=1.50

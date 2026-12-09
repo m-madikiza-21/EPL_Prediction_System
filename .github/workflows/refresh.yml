@@ -1,0 +1,67 @@
+name: Refresh data and predictions
+
+on:
+  schedule:
+    - cron: "0 6 * * 5"      # Friday 06:00 UTC: before the weekend fixtures
+    - cron: "0 6 * * 2"      # Tuesday 06:00 UTC: before midweek fixtures
+  workflow_dispatch:
+    inputs:
+      full_models:
+        description: "Run all ML models (slower, ~25 min) instead of the fast set"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore HTTP cache (saves re-downloading finished seasons)
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-cache-${{ github.run_id }}
+          restore-keys: raw-cache-
+
+      - name: Ingest data
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}   # optional; injuries are skipped without it
+        run: python -m scripts.ingest_all --seasons 6 --skip-elo
+
+      - name: Build features
+        run: python -m scripts.build_features
+
+      - name: Train, evaluate and predict upcoming fixtures
+        run: |
+          if [ "${{ inputs.full_models }}" = "true" ]; then
+            python -m scripts.train_evaluate
+          else
+            python -m scripts.train_evaluate --fast
+          fi
+
+      - name: Export slim dashboard database
+        run: python -m scripts.export_dashboard_db
+
+      - name: Commit refreshed database
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/dashboard.duckdb
+          git diff --staged --quiet || (git commit -m "Refresh data $(date -u +%F)" && git push)

@@ -1,0 +1,17 @@
+# environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+
+# data: the raw HTTP cache and full database stay local
+data/raw/*
+!data/raw/.gitkeep
+data/*.duckdb*
+# (data/dashboard.duckdb is added deliberately with `git add -f`, then tracked normally)
+
+# personal files
+data/manual_odds.csv
+*.zip
